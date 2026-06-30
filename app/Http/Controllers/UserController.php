@@ -7,6 +7,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
 use Intervention\Image\Facades\Image as Image;
+use App\Models\File;
 
 
 class UserController extends Controller
@@ -101,7 +102,74 @@ class UserController extends Controller
         return redirect()->back()->with('message','Image updated');
     }
 
+    public function upload(Request $request)
+{
+    if (!$user = Auth::user()) {
+        return back()->with('message', 'Please Log In');
+    }
+
+    if (!$request->hasFile('file')) {
+        return back()->withErrors('Forbidden Operation');
+    }
+
+    $file = $request->file('file');
+
+    // SECURE
+    // define allowed extensions and mime types
+    $allowedExtensions = ['jpg', 'jpeg', 'png', 'gif', 'pdf'];
+
+    $allowedMimeTypes = [
+        'image/jpeg',
+        'image/png',
+        'image/gif',
+        'application/pdf',
+    ];
+
+    $extension = strtolower($file->getClientOriginalExtension());
+    $mimeType = $file->getMimeType();
+
+    if (!in_array($extension, $allowedExtensions) || !in_array($mimeType, $allowedMimeTypes)) {
+        return back()->withErrors('File type not allowed');
+    }
+
+    $filename = $file->getClientOriginalName();
+
+    // generate a unique id for the file
+    $fileuid = uniqid() . '.' . $extension;
+
+    // save the file in a private folder
+    $path = $file->storeAs(
+        "docs/users/{$user->id}",
+        $fileuid,
+        'local'
+    );
+
+    // save the record in the DB
+    File::create([
+        'name' => $filename,
+        'uid' => $fileuid,
+        'user_id' => $user->id,
+    ]);
+
+    return back()->withMessage('Upload successful');
+}
+    public function downloadPrivateFile($file)
+{
+    $record = File::where('uid', $file)
+        ->where('user_id', auth()->id())
+        ->firstOrFail();
+
+    $path = "docs/users/" . auth()->id() . "/" . $record->uid;
+
+    if (!Storage::disk('local')->exists($path)) {
+        abort(404);
+    }
+
+    return Storage::disk('local')->download($path, $record->name);
+}
     public function download(Request $request) {
         return response()->download(storage_path('app/private/'.$request->get('filename')));
     }
+
+
 }

@@ -89,9 +89,36 @@
           <a href="{{route('download','filename=privacy.pdf')}}" class="d-block mb-2 text-decoration-none text-info fw-semibold"><i class="bi bi-file-earmark-pdf me-2"></i>Privacy policy</a>
           <a href="{{route('download','filename=cookie-policy.pdf')}}" class="d-block text-decoration-none text-info fw-semibold"><i class="bi bi-file-earmark-pdf me-2"></i>Cookie policy</a>
         </div>
+        <h2>User Documents</h2>
+       
+       <ul>
+           @forelse (($user->files ?? []) as $file)
+               <li>
+                   <a href="{{ route('download.private', ['file' => $file->uid]) }}" class="text-decoration-none text-info fw-semibold">
+                      {{ $file->name }}
+                  </a>
+               </li>
+           @empty
+               <p class="text-muted">no files</p>
+           @endforelse
+       </ul>
+       
+       <form action="{{ route('upload') }}" method="POST" enctype="multipart/form-data">
+           @csrf
+       
+           <div class="d-flex">
+               <input type="file" name="file" class="form-control">
+       
+               <button type="submit" class="btn btn-primary mx-3">
+                   Upload
+               </button>
+           </div>
+       </form>
       </div>
     </div>
   </div>
+
+
   <!-- Bootstrap Icons CDN -->
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
 </x-layouts.app>

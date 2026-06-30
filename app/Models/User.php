@@ -53,4 +53,9 @@ class User extends Authenticatable
     public function articles(){
         return $this->hasMany(Article::class);
     }
+
+    public function files()
+{
+    return $this->hasMany(File::class);
+}
 }
